@@ -1,5 +1,7 @@
 # yunarpass
 
+[![CI](https://github.com/OnarYusifov/yunarpass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OnarYusifov/yunarpass/actions/workflows/ci.yml)
+
 A local, multi-user password manager for the terminal, written in Python.
 
 Each user has their own vault, encrypted with a key derived from their master password. A paper
@@ -372,11 +374,10 @@ combines the four test runs and checks the 80% floor, and an `exe` job that buil
 on Windows, starts it once and keeps it on the run's page for seven days. The `ci-ok` job passes
 only when all of them pass.
 
-The GitHub Actions workflow is paused since 27 November 2026, so `main` does not require `ci-ok`
-now, and a pushed tag does not make a release. Before each push, run the same checks on your
-computer with `.\scripts\check.ps1`: ruff, mypy, bandit, pip-audit, and the tests with the 80%
-coverage floor. With gitleaks installed, the script also runs the secret scan. To start the
-pipeline again, run `gh workflow enable CI`.
+The workflow was paused from 27 November to 20 December 2026, so the commits of that time have no
+CI result. `main` does not require `ci-ok` at the moment. To run the same checks on your computer
+before a push, use `.\scripts\check.ps1`: ruff, mypy, bandit, pip-audit, and the tests with the
+80% coverage floor. With gitleaks installed, the script also runs the secret scan.
 
 ## Licence
 

@@ -1,14 +1,48 @@
 # yunarpass
 
-A local, multi-user password manager for the terminal. Semester project for ICS0022 Secure
-Programming (TalTech, autumn 2026).
+A local, multi-user password manager for the terminal, written in Python.
 
 Each user has their own vault, encrypted with a key derived from their master password. A paper
 recovery key, shown once at registration, is the only way back in if the master password is
 forgotten. Key events go to a private audit log that never holds a secret.
 
-Design document: [DESIGN.md](DESIGN.md) (assets, architecture, threat model, crypto scheme,
-deviations as built, threat-to-code map). Progress notes per checkpoint: [PROGRESS.md](PROGRESS.md).
+yunarpass was my semester project for ICS0022 Secure Programming at TalTech (autumn 2026). I built
+it alone, and it got full marks. The course notes are in [COURSE.md](COURSE.md).
+
+## Security design in brief
+
+- **Master password:** Argon2id with 64 MiB of memory, 3 iterations and 4 lanes. A vault file that
+  asks for weaker settings is refused.
+- **Vault:** AES-256-GCM with a random 256-bit data key and a fresh nonce for every save. The data
+  key is stored twice, once under the password key and once under the recovery key.
+- **Recovery key:** 160 random bits, shown once as eight groups of four characters, and turned
+  into a key with HKDF-SHA256.
+- **No password hash on disk:** a wrong password fails the authentication check when the data key
+  is unwrapped. Every failed login gives the same message, with a growing wait.
+- **Memory:** the keys live in buffers that are locked in RAM and overwritten after use.
+- **Files:** owner-only permissions on Windows and Linux, atomic saves, and a save counter that
+  shows when an older copy of the vault was put back.
+- **Audit log:** JSON lines with a fixed set of fields, never a password, a key or the contents of
+  an entry.
+
+The cryptography comes from the [`cryptography`](https://cryptography.io/) library; nothing in
+that path is home-made. [DESIGN.md](DESIGN.md) has the full picture: the
+[threat model](DESIGN.md#3-threat-model), the
+[encryption scheme and vault format](DESIGN.md#4-cryptographic-scheme-and-vault-format), and a
+[map from each threat to the code and the test](DESIGN.md#7-threat--code--test-map) that covers
+it.
+
+The code has 494 tests, and ruff, mypy in strict mode, bandit, pip-audit and gitleaks check it.
+Every dependency is pinned by hash.
+
+## Contents
+
+- [Scope](#scope)
+- [Commands](#commands)
+- [Audit log, access control and memory](#audit-log-access-control-and-memory)
+- [Download for Windows](#download-for-windows)
+- [Build and run](#build-and-run)
+- [Licence](#licence)
 
 ## Scope
 
@@ -182,19 +216,16 @@ switches off crash dumps and Python's fault tracebacks. Python strings, such as 
 as typed and the decrypted entries, cannot be overwritten; they are dropped as soon as possible
 ([DESIGN.md](DESIGN.md#vault-in-memory-a1-a2-a3), T13).
 
-`copy` was planned for Checkpoint 3 but moved into Checkpoint 2: the CP2 brief requires an
-interface that never prints passwords, and without printing, the clipboard is the only way to get a
-password out (see [DESIGN.md §6](DESIGN.md#6-as-built)).
-
 ## Download for Windows
 
 On Windows 10 and 11 you can run yunarpass without installing Python: `yunarpass.exe` is one file
 with Python and every dependency inside. Download it from the
-[latest release](https://github.com/OnarYusifov/secure-programming/releases/latest) and double-click
+[latest release](https://github.com/OnarYusifov/yunarpass/releases/latest) and double-click
 it; the yunarpass prompt opens in a console window. Your data is stored in the same place as with
 the Python install (see [Build and run](#build-and-run)).
 
-The latest release, `v0.1.0`, is the Checkpoint 2 build. It does not have the audit log, the
+The latest release, `v0.1.0`, is an earlier build, from the second course checkpoint. It does not
+have the audit log, the
 ownership check or the 15-character minimum for the master password. For the current version,
 install from source as [Build and run](#build-and-run) shows.
 
@@ -217,6 +248,10 @@ the [GitHub CLI](https://cli.github.com/):
 gh attestation verify .\yunarpass.exe --repo OnarYusifov/secure-programming
 ```
 
+`v0.1.0` was built when this repository was named `secure-programming`. The attestation records
+that name, so the command uses it. A release built after the rename is checked with
+`--repo OnarYusifov/yunarpass`.
+
 ## Build and run
 
 Requirements: Python 3.12 or newer. Windows 10/11 is the primary platform, used for development
@@ -235,8 +270,8 @@ Windows (PowerShell or Command Prompt):
 
 <!-- readme-smoke: windows -->
 ```powershell
-git clone https://github.com/OnarYusifov/secure-programming.git
-cd secure-programming
+git clone https://github.com/OnarYusifov/yunarpass.git
+cd yunarpass
 python -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes -r requirements.txt
 .venv\Scripts\python -m pip install --no-deps --no-build-isolation .
@@ -247,8 +282,8 @@ Linux and macOS:
 
 <!-- readme-smoke: posix -->
 ```sh
-git clone https://github.com/OnarYusifov/secure-programming.git
-cd secure-programming
+git clone https://github.com/OnarYusifov/yunarpass.git
+cd yunarpass
 python3 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements.txt
 .venv/bin/python -m pip install --no-deps --no-build-isolation .
@@ -343,11 +378,8 @@ computer with `.\scripts\check.ps1`: ruff, mypy, bandit, pip-audit, and the test
 coverage floor. With gitleaks installed, the script also runs the secret scan. To start the
 pipeline again, run `gh workflow enable CI`.
 
-## Status
+## Licence
 
-| Checkpoint | Due | State |
-|---|---|---|
-| 1. Threat model and architecture | 25 Sep 2026 | Done: [DESIGN.md](DESIGN.md) |
-| 2. Core implemented | 30 Oct 2026 | Done: [PROGRESS.md](PROGRESS.md) |
-| 3. Near-final | 27 Nov 2026 | Done: [PROGRESS.md](PROGRESS.md) |
-| Final report and code | 4 Dec 2026 | Done: [REPORT.md](REPORT.md) |
+yunarpass is under the MIT licence: see [LICENSE](LICENSE). The common-password list in
+`src/yunarpass/data/` comes from [SecLists](https://github.com/danielmiessler/SecLists) and keeps
+its own MIT licence, in `common-passwords.LICENSE` next to it.
